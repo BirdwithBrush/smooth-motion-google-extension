@@ -7,7 +7,7 @@
     targetFps: "auto", gamingEnabled: false, gameBoost: false, gameMonitor: true
   };
   let settings = { ...defaults };
-  let gameRaf = 0, gameFrames = 0, gameLast = 0, gameSamples = [];
+  let gameRaf = 0, gameFrames = 0, gameLast = 0, lastGameFrame = 0, gameSamples = [];
   let videoRaf = 0;
   let lastVideoFrame = 0;
   const videoStats = { fps: 0, dropped: 0, total: 0 };
@@ -20,7 +20,7 @@
       if (!video.dataset.smOriginalFilter) {
         video.dataset.smOriginalFilter = video.style.filter || "";
       }
-      if (settings.mediaEnabled && settings.mediaEnhancement) {
+      if (settings.mediaEnabled && settings.mediaEnhancement && !settings.gameBoost) {
         const strength = clamp(Number(settings.mediaStrength) || 0, 0, 100) / 100;
         const contrast = 1 + strength * 0.12;
         const saturation = 1 + strength * 0.08;
@@ -79,6 +79,11 @@
     const tick = now => {
       if (!settings.gamingEnabled || !settings.gameMonitor) { gameRaf = 0; return; }
       gameFrames++;
+      if (lastGameFrame) {
+        const interval = now - lastGameFrame;
+        if (interval > 0 && interval < 250 && gameSamples.length < 180) gameSamples.push(interval);
+      }
+      lastGameFrame = now;
       if (!gameLast) gameLast = now;
       const elapsed = now - gameLast;
       if (elapsed >= 1000) {
@@ -88,9 +93,6 @@
         gameFrames = 0;
         gameLast = now;
         gameSamples = [];
-      } else if (gameSamples.length < 180) {
-        const previous = gameSamples.length ? gameSamples[gameSamples.length-1] : now;
-        if (previous !== now) gameSamples.push(elapsed / Math.max(1, gameFrames));
       }
       gameRaf = requestAnimationFrame(tick);
     };
