@@ -1,0 +1,87 @@
+const defaults = {
+  mediaEnabled:true, mediaEnhancement:true, mediaStrength:35, targetFps:"auto",
+  gamingEnabled:false, gameBoost:false, gameMonitor:true, pingEndpoint:""
+};
+const $ = id => document.getElementById(id);
+const controls = ["mediaEnabled","mediaEnhancement","mediaStrength","targetFps","gamingEnabled","gameBoost","gameMonitor","pingEndpoint"];
+
+async function load() {
+  const values = {...defaults, ...(await chrome.storage.sync.get(defaults))};
+  for (const id of controls) $(id).value = values[id];
+  for (const id of ["mediaEnabled","mediaEnhancement","gamingEnabled","gameBoost","gameMonitor"]) $(id).checked = !!values[id];
+  $("strengthValue").textContent = values.mediaStrength + "%";
+  updateEnabled();
+  refreshStats();
+}
+function updateEnabled() {
+  $("mediaEnhancement").disabled = !$("mediaEnabled").checked;
+  $("mediaStrength").disabled = !$("mediaEnabled").checked || !$("mediaEnhancement").checked;
+  $("gameBoost").disabled = !$("gamingEnabled").checked;
+  $("gameMonitor").disabled = !$("gamingEnabled").checked;
+}
+async function save(id, value) {
+  await chrome.storage.sync.set({[id]:value});
+  $("status").textContent = "Saved.";
+  updateEnabled();
+}
+for (const id of controls) {
+  const el = $(id);
+  el.addEventListener("change", () => save(id, el.type === "checkbox" ? el.checked : el.type === "range" ? Number(el.value) : el.value));
+}
+$("mediaStrength").addEventListener("input", () => $("strengthValue").textContent = $("mediaStrength").value + "%");
+document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===tab));
+  document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===tab.dataset.tab+"-panel"));
+}));
+async function refreshStats() {
+  $("gpuStatus").textContent = "Check on page";
+  try {
+    const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
+    if (!tab?.id || !/^https?:/.test(tab.url||"")) return;
+    const stats = await chrome.tabs.sendMessage(tab.id,{type:"SMOOTHMOTION_GET_STATS"});
+    $("mediaFps").textContent = stats.mediaFps ? stats.mediaFps : "—";
+    $("droppedFrames").textContent = stats.droppedFrames ?? "—";
+    $("gpuStatus").textContent = stats.gpuAvailable ? "WebGPU available" : "Not detected";
+    $("gameFps").textContent = stats.gameFps || "—";
+    $("frameTime").textContent = stats.gameFrameTime ? stats.gameFrameTime+" ms" : "—";
+    $("canvasCount").textContent = stats.canvasCount ?? "—";
+  } catch { $("gpuStatus").textContent = "Unavailable"; }
+}
+$("pingButton").addEventListener("click", async () => {
+  const endpoint = $("pingEndpoint").value.trim();
+  if (!endpoint) { $("pingResult").textContent = "Enter an endpoint URL first."; return; }
+  let url;
+  try { url = new URL(endpoint); if (!["http:","https:"].includes(url.protocol)) throw new Error(); }
+  catch { $("pingResult").textContent = "Enter a valid HTTP or HTTPS URL."; return; }
+  $("pingButton").disabled = true;
+  $("pingResult").textContent = "Testing…";
+  const samples = [];
+  for (let i=0;i<5;i++) {
+    const start = performance.now();
+    try {
+      await new Promise((resolve,reject) => {
+        const img = new Image();
+        const timer = setTimeout(()=>{img.src="";reject(new Error("timeout"));},4000);
+        img.onload = img.onerror = () => {clearTimeout(timer);resolve();};
+        img.src = url.href + (url.search ? "&" : "?") + "_sm_ping=" + Date.now() + "_" + i;
+      });
+      samples.push(performance.now()-start);
+    } catch {}
+  }
+  $("pingButton").disabled = false;
+  if (!samples.length) { $("pingResult").textContent = "No response. Check the URL and try again."; return; }
+  const avg = samples.reduce((a,b)=>a+b,0)/samples.length;
+  const jitter = samples.length>1 ? samples.slice(1).reduce((a,b,i)=>a+Math.abs(b-samples[i]),0)/(samples.length-1) : 0;
+  $("pingResult").textContent = `HTTP response: ${Math.round(avg)} ms average · ${Math.round(jitter)} ms jitter (${samples.length}/5 replies)`;
+});
+chrome.runtime.onMessage.addListener(message => {
+  if (message?.type === "SMOOTHMOTION_STATS") {
+    const s = message.stats;
+    $("mediaFps").textContent = s.mediaFps || "—";
+    $("droppedFrames").textContent = s.droppedFrames ?? "—";
+    $("gameFps").textContent = s.gameFps || "—";
+    $("frameTime").textContent = s.gameFrameTime ? s.gameFrameTime+" ms" : "—";
+    $("canvasCount").textContent = s.canvasCount ?? "—";
+  }
+});
+load();
