@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SmoothMotion",
   "description": "Separate video/media enhancement and gaming performance tools.",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "permissions": [
     "storage",
     "activeTab",
@@ -28,6 +28,29 @@
       ],
       "run_at": "document_idle",
       "all_frames": false
+    },
+    {
+      "matches": [
+        "*://anipm.pk/*",
+        "*://*.anipm.pk/*"
+      ],
+      "js": [
+        "anipm_guard.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://anipm.pk/*",
+        "*://*.anipm.pk/*"
+      ],
+      "js": [
+        "anipm_bridge.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
     }
   ],
   "declarative_net_request": {
