@@ -2,10 +2,11 @@
   "manifest_version": 3,
   "name": "SmoothMotion",
   "description": "Separate video/media enhancement and gaming performance tools.",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "permissions": [
     "storage",
-    "activeTab"
+    "activeTab",
+    "declarativeNetRequest"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -28,5 +29,14 @@
       "run_at": "document_idle",
       "all_frames": false
     }
-  ]
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "basic_adblock",
+        "enabled": true,
+        "path": "rules/adblock_rules.json"
+      }
+    ]
+  }
 }
