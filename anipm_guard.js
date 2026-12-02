@@ -16,13 +16,22 @@
     }
   }
 
-  window.open = function(url, target, features) {
+  const guardedOpen = function(url, target, features) {
     if (enabled && !isAllowedDestination(url)) {
       window.postMessage({type:"SMOOTHMOTION_ANIPM_POPUP_BLOCKED"}, "*");
       return null;
     }
     return Reflect.apply(originalOpen, window, [url, target, features]);
   };
+  try {
+    Object.defineProperty(window, "open", {
+      value: guardedOpen,
+      writable: false,
+      configurable: false
+    });
+  } catch {
+    window.open = guardedOpen;
+  }
 
   window.addEventListener("message", event => {
     if (event.source !== window || event.data?.type !== "SMOOTHMOTION_ANIPM_ADBLOCK_STATE") return;
