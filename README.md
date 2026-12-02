@@ -36,6 +36,7 @@ Browser FPS is not necessarily the game's internal FPS. The latency probe measur
 ### Ad Blocker
 - Uses Chrome Declarative Net Request to block selected third-party ad and tracking domains.
 - Covers subresource requests and top-level page navigations (`main_frame`), so redirects that land on one of the listed ad domains are blocked too.
+- Includes three additional AniPM-specific domains (`acscdn.com`, `usrpubtrck.com`, and `rapidadexchange.com`), scoped to requests initiated by `anipm.pk`.
 - Toggle it independently in the Ad Blocker tab.
 - This is a small starter list, not a maintained comprehensive filter list. It will not catch every redirect service, sponsored item, or in-page promotion, and some sites may break when requests are blocked.
 
