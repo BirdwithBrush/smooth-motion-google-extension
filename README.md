@@ -35,8 +35,9 @@ Browser FPS is not necessarily the game's internal FPS. The latency probe measur
 
 ### Ad Blocker
 - Uses Chrome Declarative Net Request to block selected third-party ad and tracking domains.
+- Covers subresource requests and top-level page navigations (`main_frame`), so redirects that land on one of the listed ad domains are blocked too.
 - Toggle it independently in the Ad Blocker tab.
-- This is a small starter list, not a maintained comprehensive filter list. It will not remove every sponsored item or in-page promotion, and some sites may break when requests are blocked.
+- This is a small starter list, not a maintained comprehensive filter list. It will not catch every redirect service, sponsored item, or in-page promotion, and some sites may break when requests are blocked.
 
 ## Privacy
 Settings are stored with Chrome's `storage.sync`. The extension does not collect analytics or send browsing history to a remote service. The latency test contacts only the endpoint entered by the user.
