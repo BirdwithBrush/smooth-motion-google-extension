@@ -5,19 +5,10 @@
   let enabled = true;
   const originalOpen = window.open;
 
-  function isAllowedDestination(rawUrl) {
-    if (!rawUrl || rawUrl === "about:blank") return false;
-    try {
-      const target = new URL(String(rawUrl), location.href);
-      // Keep same-site navigation available; block script-opened external tabs/popunders.
-      return target.hostname === "anipm.pk" || target.hostname.endsWith(".anipm.pk");
-    } catch {
-      return false;
-    }
-  }
-
   const guardedOpen = function(url, target, features) {
-    if (enabled && !isAllowedDestination(url)) {
+    // AniPM's embedded player does not need script-opened tabs for ordinary playback.
+    // Block all window.open calls on this site; regular anchor links remain clickable. 
+    if (enabled) {
       window.postMessage({type:"SMOOTHMOTION_ANIPM_POPUP_BLOCKED"}, "*");
       return null;
     }
