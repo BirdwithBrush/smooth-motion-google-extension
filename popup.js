@@ -1,15 +1,17 @@
 const defaults = {
   mediaEnabled:true, mediaEnhancement:true, mediaStrength:35, targetFps:"auto",
-  gamingEnabled:false, gameBoost:false, gameMonitor:true, pingEndpoint:""
+  gamingEnabled:false, gameBoost:false, gameMonitor:true, pingEndpoint:"", adBlockEnabled:true
 };
 const $ = id => document.getElementById(id);
-const controls = ["mediaEnabled","mediaEnhancement","mediaStrength","targetFps","gamingEnabled","gameBoost","gameMonitor","pingEndpoint"];
+const controls = ["mediaEnabled","mediaEnhancement","mediaStrength","targetFps","gamingEnabled","gameBoost","gameMonitor","pingEndpoint","adBlockEnabled"];
 
 async function load() {
   const values = {...defaults, ...(await chrome.storage.sync.get(defaults))};
   for (const id of controls) $(id).value = values[id];
-  for (const id of ["mediaEnabled","mediaEnhancement","gamingEnabled","gameBoost","gameMonitor"]) $(id).checked = !!values[id];
+  for (const id of ["mediaEnabled","mediaEnhancement","gamingEnabled","gameBoost","gameMonitor","adBlockEnabled"]) $(id).checked = !!values[id];
   $("strengthValue").textContent = values.mediaStrength + "%";
+  $("blockStatus").textContent = values.adBlockEnabled ? "On" : "Off";
+  await setAdRules(values.adBlockEnabled);
   updateEnabled();
   refreshStats();
 }
@@ -19,7 +21,23 @@ function updateEnabled() {
   $("gameBoost").disabled = !$("gamingEnabled").checked;
   $("gameMonitor").disabled = !$("gamingEnabled").checked;
 }
+async function setAdRules(enabled) {
+  await chrome.declarativeNetRequest.updateEnabledRulesets({
+    enableRulesetIds: enabled ? ["basic_adblock"] : [],
+    disableRulesetIds: enabled ? [] : ["basic_adblock"]
+  });
+}
 async function save(id, value) {
+  if (id === "adBlockEnabled") {
+    try {
+      await setAdRules(value);
+      $("blockStatus").textContent = value ? "On" : "Off";
+    } catch (error) {
+      $("adBlockEnabled").checked = !value;
+      $("status").textContent = "Ad blocker error: " + error.message;
+      return;
+    }
+  }
   await chrome.storage.sync.set({[id]:value});
   $("status").textContent = "Saved.";
   updateEnabled();

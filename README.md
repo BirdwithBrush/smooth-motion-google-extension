@@ -4,6 +4,7 @@ SmoothMotion is a Manifest V3 Chrome extension with two independent areas:
 
 - **Videos / Media:** lightweight video detection, playback statistics, and optional visual enhancement.
 - **Gaming:** browser animation-frame monitoring, a Game Boost switch, and a configurable HTTP latency probe.
+- **Ad Blocker:** a toggleable basic static ruleset for common advertising and tracking domains.
 
 ## Install locally
 
@@ -32,10 +33,16 @@ The enhancement is a visual filter, **not** optical-flow interpolation. The 60/1
 
 Browser FPS is not necessarily the game's internal FPS. The latency probe measures a browser HTTP request to the supplied URL, not necessarily the game server's network ping. The extension cannot force higher game FPS, lower ISP latency, or improve a server's performance.
 
+### Ad Blocker
+- Uses Chrome Declarative Net Request to block selected third-party ad and tracking domains.
+- Toggle it independently in the Ad Blocker tab.
+- This is a small starter list, not a maintained comprehensive filter list. It will not remove every sponsored item or in-page promotion, and some sites may break when requests are blocked.
+
 ## Privacy
 Settings are stored with Chrome's `storage.sync`. The extension does not collect analytics or send browsing history to a remote service. The latency test contacts only the endpoint entered by the user.
 
 ## Permissions
 - `storage`: save extension settings.
 - `activeTab`: communicate with the currently active tab.
+- `declarativeNetRequest`: block requests matching the bundled ad/tracker rules.
 - `<all_urls>`: inject the content script on pages where the user chooses to use the extension.
