@@ -312,7 +312,8 @@
     "condition": {
       "urlFilter": "||acscdn.com^",
       "initiatorDomains": [
-        "anipm.pk"
+        "anipm.pk",
+        "ani.pm"
       ],
       "resourceTypes": [
         "main_frame",
@@ -337,7 +338,8 @@
     "condition": {
       "urlFilter": "||usrpubtrck.com^",
       "initiatorDomains": [
-        "anipm.pk"
+        "anipm.pk",
+        "ani.pm"
       ],
       "resourceTypes": [
         "main_frame",
@@ -362,7 +364,8 @@
     "condition": {
       "urlFilter": "||rapidadexchange.com^",
       "initiatorDomains": [
-        "anipm.pk"
+        "anipm.pk",
+        "ani.pm"
       ],
       "resourceTypes": [
         "main_frame",
