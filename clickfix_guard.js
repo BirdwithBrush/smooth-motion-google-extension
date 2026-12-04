@@ -7,9 +7,12 @@
   if (captchaHosts.some(d => host === d || host.endsWith("." + d))) return;
   const lure = /\b(robot|human|verif\w*|captcha|cloudflare|ray id|security check|i'?m not)\b/i;
   const command = /(powershell|pwsh|mshta|cmd(?:\.exe)?\s+\/[ck]|rundll32|regsvr32|wscript|cscript|bitsadmin|certutil\s+-urlcache|\biex\b|invoke-expression|invoke-webrequest|\biwr\s|start-process|-e(nc|ncodedcommand)?\s+[a-z0-9+/=]{20,}|curl\s[^\n|]*\|\s*(ba|z)?sh|wget\s[^\n|]*\|\s*(ba|z)?sh|osascript|base64\s+(-d|--decode|-D)[^\n|]*\|\s*(ba|z)?sh)/i;
-  let reported = false, lastGesture = 0;
+  let reported = false, lastGesture = 0, enabled = true;
+  addEventListener("message",event=>{
+    if(event.source===window&&event.data?.type==="SMOOTHMOTION_SCAM_STATE")enabled=event.data.enabled===true;
+  });
   const report = kind => {
-    if (reported) return;
+    if (!enabled || reported) return;
     reported = true;
     try { window.postMessage({type:"SMOOTHMOTION_SECURITY_ALERT",kind,url:location.href},"*"); } catch {}
   };
@@ -29,7 +32,7 @@
   };
   if(window.Clipboard){
     patch(Clipboard.prototype,"writeText",native=>function(value){
-      if(isClickFix(value)){report("clickfix");return Promise.resolve();}
+      if(enabled&&isClickFix(value)){report("clickfix");return Promise.resolve();}
       return native.apply(this,arguments);
     });
     patch(Clipboard.prototype,"write",native=>function(items){
@@ -37,7 +40,7 @@
       return (async()=>{
         try{for(const item of items||[])if(item.types?.includes("text/plain")){
           const value=await(await item.getType("text/plain")).text();
-          if(isClickFix(value)){report("clickfix");return;}
+          if(enabled&&isClickFix(value)){report("clickfix");return;}
         }}catch{}
         return native.apply(self,args);
       })();
@@ -46,25 +49,25 @@
   patch(Document.prototype,"execCommand",native=>function(cmd){
     if(String(cmd).toLowerCase()==="copy"){
       const active=document.activeElement;
-      const selected=active&&"value"in active?String(active.value).slice(active.selectionStart||0,active.selectionEnd||undefined):String(getSelection()||"");
-      if(isClickFix(selected)){report("clickfix");getSelection()?.removeAllRanges();return false;}
+      const selected=active&&"value"in active?String(active.value).slice(active.selectionStart||0,active.selectionEnd||active.value.length):String(getSelection()||"");
+      if(enabled&&isClickFix(selected)){report("clickfix");getSelection()?.removeAllRanges();return false;}
     }
     return native.apply(this,arguments);
   });
   if(window.DataTransfer)patch(DataTransfer.prototype,"setData",native=>function(format,value){
-    if(/text/i.test(format)&&isClickFix(value)){report("clickfix");return;}
+    if(enabled&&/text/i.test(format)&&isClickFix(value)){report("clickfix");return;}
     return native.apply(this,arguments);
   });
   if(window.Notification&&typeof Notification.requestPermission==="function"){
     patch(Notification,"requestPermission",native=>function(){
-      if(lure.test(text())||performance.now()-lastGesture>2000){report("fake-captcha");return Promise.resolve(Notification.permission==="granted"?"granted":"default");}
+      if(enabled&&(lure.test(text())||performance.now()-lastGesture>2000)){report("fake-captcha");return Promise.resolve(Notification.permission==="granted"?"granted":"default");}
       return native.apply(this,arguments);
     });
   }
   const observe=()=>{
     if(!document.documentElement)return;
     scan();
-    new MutationObserver(()=>{if(!reported)scan();}).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+    new MutationObserver(()=>{if(enabled&&!reported)scan();}).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
   };
   if(document.documentElement)observe();else addEventListener("DOMContentLoaded",observe,{once:true});
 })();
