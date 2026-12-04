@@ -1,14 +1,16 @@
 {
   "manifest_version": 3,
   "name": "SmoothMotion",
-  "description": "Separate video/media enhancement and gaming performance tools.",
-  "version": "3.3.0",
+  "description": "Video and gaming tools with enhanced ad, redirect and scam protection.",
+  "version": "3.4.0",
   "permissions": [
     "storage",
     "activeTab",
     "declarativeNetRequest",
     "contextMenus",
-    "tabs"
+    "tabs",
+    "webNavigation",
+    "webRequest"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -63,6 +65,47 @@
       ],
       "run_at": "document_idle",
       "all_frames": false
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "exclude_matches": [
+        "*://challenges.cloudflare.com/*",
+        "*://*.hcaptcha.com/*",
+        "*://hcaptcha.com/*",
+        "*://www.google.com/recaptcha/*",
+        "*://www.recaptcha.net/*",
+        "*://*.arkoselabs.com/*",
+        "*://*.funcaptcha.com/*"
+      ],
+      "js": [
+        "clickfix_guard.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "exclude_matches": [
+        "*://challenges.cloudflare.com/*",
+        "*://*.hcaptcha.com/*",
+        "*://hcaptcha.com/*",
+        "*://www.google.com/recaptcha/*",
+        "*://www.recaptcha.net/*",
+        "*://*.arkoselabs.com/*",
+        "*://*.funcaptcha.com/*"
+      ],
+      "js": [
+        "clickfix_bridge.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
     }
   ],
   "declarative_net_request": {
@@ -73,5 +116,16 @@
         "path": "rules/adblock_rules.json"
       }
     ]
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "warning.html",
+        "warning.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
 }
