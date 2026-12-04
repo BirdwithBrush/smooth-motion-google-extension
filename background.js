@@ -190,7 +190,7 @@ chrome.webNavigation.onCreatedNavigationTarget.addListener(async d=>{
   if(!from||!await redirectEnabled(from)||await isAllowedRiskOnce(d.url))return;
   const sourceSite=registrable(new URL(from).hostname);
   const targetSite=registrable(new URL(d.url).hostname);
-  await chrome.storage.session.set({"sm_child:"+d.tabId:{src:from,sourceSite,lastSite:targetSite,bounces:0,t:Date.now()}});
+  await chrome.storage.session.set({["sm_child:"+d.tabId]:{src:from,sourceSite,lastSite:targetSite,bounces:0,t:Date.now()}});
   const v=scoreNavigation(from,d.url,"popup");
   if(v.score>=50){await chrome.storage.session.remove("sm_child:"+d.tabId);await showRiskWarning(d.tabId,from,d.url,v,"popup");}
  }catch{}
