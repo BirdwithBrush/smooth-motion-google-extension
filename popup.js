@@ -1,14 +1,14 @@
 const defaults = {
   mediaEnabled:true, mediaEnhancement:true, mediaStrength:35, targetFps:"auto", pausedSites:[],
-  gamingEnabled:false, gameBoost:false, gameMonitor:true, pingEndpoint:"", adBlockEnabled:true
+  gamingEnabled:false, gameBoost:false, gameMonitor:true, pingEndpoint:"", adBlockEnabled:true, redirectGuardEnabled:true, scamProtectionEnabled:true
 };
 const $ = id => document.getElementById(id);
-const controls = ["mediaEnabled","mediaEnhancement","mediaStrength","targetFps","gamingEnabled","gameBoost","gameMonitor","pingEndpoint","adBlockEnabled"];
+const controls = ["mediaEnabled","mediaEnhancement","mediaStrength","targetFps","gamingEnabled","gameBoost","gameMonitor","pingEndpoint","adBlockEnabled","redirectGuardEnabled","scamProtectionEnabled"];
 
 async function load() {
   const values = {...defaults, ...(await chrome.storage.sync.get(defaults))};
   for (const id of controls) $(id).value = values[id];
-  for (const id of ["mediaEnabled","mediaEnhancement","gamingEnabled","gameBoost","gameMonitor","adBlockEnabled"]) $(id).checked = !!values[id];
+  for (const id of ["mediaEnabled","mediaEnhancement","gamingEnabled","gameBoost","gameMonitor","adBlockEnabled","redirectGuardEnabled","scamProtectionEnabled"]) $(id).checked = !!values[id];
   $("strengthValue").textContent = values.mediaStrength + "%";
   $("blockStatus").textContent = values.adBlockEnabled ? "On" : "Off";
   await refreshAdblockSite();
