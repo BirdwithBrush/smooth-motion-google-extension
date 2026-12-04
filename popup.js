@@ -10,7 +10,8 @@ async function load() {
   for (const id of controls) $(id).value = values[id];
   for (const id of ["mediaEnabled","mediaEnhancement","gamingEnabled","gameBoost","gameMonitor","adBlockEnabled"]) $(id).checked = !!values[id];
   $("strengthValue").textContent = values.mediaStrength + "%";
-  $("blockStatus").textContent = values.adBlockEnabled ? "On" : "Off";\n  await refreshAdblockSite();
+  $("blockStatus").textContent = values.adBlockEnabled ? "On" : "Off";
+  await refreshAdblockSite();
   await setAdRules(values.adBlockEnabled);
   updateEnabled();
   refreshStats();
