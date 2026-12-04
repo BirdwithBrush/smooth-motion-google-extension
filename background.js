@@ -106,7 +106,7 @@ function brandLookalike(host){
  const site=registrable(host),label=site.split(".")[0],tld=site.split(".").pop();
  const normalized=host.replace(/0/g,"o").replace(/1/g,"l").replace(/3/g,"e").replace(/5/g,"s").replace(/rn/g,"m").replace(/vv/g,"w");
  for(const [brand,official] of Object.entries(BRAND_DOMAINS)){
-  if(!new RegExp("(^|[.-])"+brand+"([.-]|\\\\d|$)").test(host)&&!new RegExp("(^|[.-])"+brand+"([.-]|\\\\d|$)").test(normalized))continue;
+  if(!new RegExp("(^|[.-])"+brand+"([.-]|[0-9]|$)").test(host)&&!new RegExp("(^|[.-])"+brand+"([.-]|\\\\d|$)").test(normalized))continue;
   if(official.includes(site)||tld===brand||(label===brand&&!SUSPICIOUS_TLDS.has(tld)))continue;
   return brand;
  }
@@ -211,4 +211,23 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
   return {ok:true};
  })().then(sendResponse).catch(e=>sendResponse({error:String(e)}));
  return true;
+});
+
+chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
+ if(message?.type==="SMOOTHMOTION_ALLOW_RISK_ONCE"||message?.type==="SMOOTHMOTION_CLOSE_WARNING_TAB"){
+  (async()=>{
+   if(!sender.url?.startsWith(WARNING_URL))return {ok:false};
+   if(message.type==="SMOOTHMOTION_CLOSE_WARNING_TAB"){
+    if(sender.tab?.id!=null)await chrome.tabs.remove(sender.tab.id).catch(()=>{});
+    return {ok:true};
+   }
+   let target;try{target=new URL(String(message.url||""));}catch{return {ok:false};}
+   if(!["http:","https:"].includes(target.protocol))return {ok:false};
+   const key="sm_allowed_once",map=(await chrome.storage.session.get(key))[key]||{};
+   map[target.hostname]=Date.now()+10*60*1000;
+   await chrome.storage.session.set({[key]:map});
+   return {ok:true};
+  })().then(sendResponse).catch(e=>sendResponse({error:String(e)}));
+  return true;
+ }
 });
