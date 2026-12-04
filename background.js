@@ -5,7 +5,7 @@ const DEFAULTS = {
 };
 const MULTI = new Set(["co.uk","org.uk","ac.uk","gov.uk","com.au","co.nz","co.jp","co.in","com.br","co.za","org.za","gov.za","ac.za","co.ke","com.ng","co.tz","co.ug","co.zw","co.bw","com.gh","com.eg","co.zm"]);
 function siteOf(host) {
-  const p=(host||"").toLowerCase().replace(/\\.$/,"").split(".");
+  const p=(host||"").toLowerCase().replace(/\.$/,"").split(".");
   if(p.length<=2)return p.join(".");
   return MULTI.has(p.slice(-2).join("."))?p.slice(-3).join("."):p.slice(-2).join(".");
 }
