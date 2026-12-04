@@ -106,7 +106,7 @@ function brandLookalike(host){
  const site=registrable(host),label=site.split(".")[0],tld=site.split(".").pop();
  const normalized=host.replace(/0/g,"o").replace(/1/g,"l").replace(/3/g,"e").replace(/5/g,"s").replace(/rn/g,"m").replace(/vv/g,"w");
  for(const [brand,official] of Object.entries(BRAND_DOMAINS)){
-  if(!new RegExp("(^|[.-])"+brand+"([.-]|[0-9]|$)").test(host)&&!new RegExp("(^|[.-])"+brand+"([.-]|\\\\d|$)").test(normalized))continue;
+  if(!new RegExp("(^|[.-])"+brand+"([.-]|[0-9]|$)").test(host)&&!new RegExp("(^|[.-])"+brand+"([.-]|[0-9]|$)").test(normalized))continue;
   if(official.includes(site)||tld===brand||(label===brand&&!SUSPICIOUS_TLDS.has(tld)))continue;
   return brand;
  }
@@ -123,7 +123,7 @@ function scoreNavigation(from,to,kind,hops=0){
  if(cross){
   if([...POPUNDER_DOMAINS].some(d=>host===d||host.endsWith("."+d)))add(70,"The destination is a known popunder or malvertising network.");
   const brand=brandLookalike(host);if(brand)add(60,"The domain may be impersonating "+brand+".");
-  if(/^\\d{1,3}(\\.\\d{1,3}){3}$/.test(host)&&!isPrivateHostRisk(host))add(35,"The destination uses a raw IP address rather than a domain.");
+  if((/^\\d{1,3}(\\.\\d{1,3}){3}$/.test(host)||host.includes(":"))&&!isPrivateHostRisk(host))add(35,"The destination uses a raw IP address rather than a domain.");
   if(host.split(".").some(x=>x.startsWith("xn--")))add(30,"The domain contains encoded international characters that can disguise look-alike letters.");
   const tld=host.split(".").pop();if(SUSPICIOUS_TLDS.has(tld))add(20,"The domain uses the high-abuse ."+tld+" ending.");
   if(target.port&&target.port!=="80"&&target.port!=="443")add(10,"The destination uses a non-standard port.");
