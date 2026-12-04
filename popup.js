@@ -1,5 +1,5 @@
 const defaults = {
-  mediaEnabled:true, mediaEnhancement:true, mediaStrength:35, targetFps:"auto",
+  mediaEnabled:true, mediaEnhancement:true, mediaStrength:35, targetFps:"auto", pausedSites:[],
   gamingEnabled:false, gameBoost:false, gameMonitor:true, pingEndpoint:"", adBlockEnabled:true
 };
 const $ = id => document.getElementById(id);
@@ -10,7 +10,7 @@ async function load() {
   for (const id of controls) $(id).value = values[id];
   for (const id of ["mediaEnabled","mediaEnhancement","gamingEnabled","gameBoost","gameMonitor","adBlockEnabled"]) $(id).checked = !!values[id];
   $("strengthValue").textContent = values.mediaStrength + "%";
-  $("blockStatus").textContent = values.adBlockEnabled ? "On" : "Off";
+  $("blockStatus").textContent = values.adBlockEnabled ? "On" : "Off";\n  await refreshAdblockSite();
   await setAdRules(values.adBlockEnabled);
   updateEnabled();
   refreshStats();
@@ -102,4 +102,33 @@ chrome.runtime.onMessage.addListener(message => {
     $("canvasCount").textContent = s.canvasCount ?? "—";
   }
 });
+async function refreshAdblockSite() {
+  try {
+    const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+    if(!tab?.url || !/^https?:/.test(tab.url)) {
+      $("siteStatus").textContent="Open a website to use site-specific controls.";
+      $("pauseSite").disabled=true;
+      $("clearHides").hidden=true;
+      return;
+    }
+    const state=await chrome.runtime.sendMessage({type:"SMOOTHMOTION_GET_ADBLOCK_STATE",url:tab.url});
+    $("siteStatus").textContent=state.paused ? "Protection is paused on "+state.site+"." : "Protection is active on "+state.site+".";
+    $("pauseSite").disabled=false;
+    $("pauseSite").textContent=state.paused ? "Resume protection on "+state.site : "Pause protection on "+state.site;
+    $("clearHides").hidden=!state.hiddenCount;
+    $("clearHides").textContent="Restore "+state.hiddenCount+" hidden item"+(state.hiddenCount===1?"":"s");
+    $("pauseSite").onclick=async()=>{
+      await chrome.runtime.sendMessage({type:"SMOOTHMOTION_TOGGLE_SITE",site:state.site});
+      await refreshAdblockSite();
+    };
+    $("clearHides").onclick=async()=>{
+      await chrome.runtime.sendMessage({type:"SMOOTHMOTION_CLEAR_CUSTOM_HIDES",site:state.site});
+      try{await chrome.tabs.reload(tab.id);}catch{}
+      await refreshAdblockSite();
+    };
+  } catch {
+    $("siteStatus").textContent="Site controls unavailable on this page.";
+    $("pauseSite").disabled=true;
+  }
+}
 load();
