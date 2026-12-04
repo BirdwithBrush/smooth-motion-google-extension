@@ -19,6 +19,7 @@
   const style=document.createElement("style");style.id="smoothmotion-cosmetic-filters";
   style.textContent=selectors.join(",")+"{display:none!important;visibility:hidden!important}";
   (document.head||document.documentElement).appendChild(style);
+  let customStyle=null, protectionActive=true;
   const applyCustom=list=>{
     if(!Array.isArray(list))return;
     let node=document.getElementById("smoothmotion-custom-hides");
@@ -45,7 +46,22 @@
     const selector=makeSelector(e.target);
     if(selector)chrome.runtime.sendMessage({type:"SMOOTHMOTION_CONTEXT_TARGET",selector}).catch(()=>{});
   },true);
-  chrome.runtime.sendMessage({type:"SMOOTHMOTION_GET_SETTINGS"}).then(s=>{if(s?.adBlockEnabled===false)style.disabled=true;}).catch(()=>{});
+  const refreshProtection=async()=>{
+    try{
+      const [settings,state]=await Promise.all([
+        chrome.runtime.sendMessage({type:"SMOOTHMOTION_GET_SETTINGS"}),
+        chrome.runtime.sendMessage({type:"SMOOTHMOTION_GET_ADBLOCK_STATE",url:location.href})
+      ]);
+      protectionActive=settings?.adBlockEnabled!==false && !state?.paused;
+      style.disabled=!protectionActive;
+      if(customStyle)customStyle.disabled=!protectionActive;
+    }catch{}
+  };
   chrome.runtime.sendMessage({type:"SMOOTHMOTION_GET_CUSTOM_HIDES"}).then(r=>applyCustom(r?.selectors)).catch(()=>{});
+  refreshProtection();
+  chrome.storage.onChanged.addListener((changes,area)=>{
+    if(area==="sync"&&(changes.adBlockEnabled||changes.pausedSites))refreshProtection();
+    if(area==="local"&&changes.customHides)chrome.runtime.sendMessage({type:"SMOOTHMOTION_GET_CUSTOM_HIDES"}).then(r=>applyCustom(r?.selectors)).catch(()=>{});
+  });
   chrome.runtime.onMessage.addListener(m=>{if(m?.type==="SMOOTHMOTION_APPLY_CUSTOM_HIDES")applyCustom(m.selectors);});
 })();
