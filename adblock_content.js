@@ -32,7 +32,7 @@
     while(el&&el.nodeType===1&&el!==document.documentElement&&parts.length<6){
       if(el.id){parts.unshift("#"+CSS.escape(el.id));break;}
       let part=el.tagName.toLowerCase();
-      const classes=[...el.classList].filter(c=>/^[\\w-]+$/.test(c)).slice(0,2);
+      const classes=[...el.classList].filter(c=>/^[\w-]+$/.test(c)).slice(0,2);
       if(classes.length)part+="."+classes.map(c=>CSS.escape(c)).join(".");
       const parent=el.parentElement;
       if(parent){const same=[...parent.children].filter(x=>x.tagName===el.tagName);if(same.length>1)part+=":nth-of-type("+(same.indexOf(el)+1)+")";}
