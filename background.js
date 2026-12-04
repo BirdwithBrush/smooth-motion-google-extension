@@ -164,12 +164,35 @@ async function isAllowedRiskOnce(url){
  const host=new URL(url).hostname,until=map[host]||0;
  return until>Date.now();
 }
+chrome.webNavigation.onBeforeNavigate.addListener(async d=>{
+ if(d.frameId!==0||!/^https?:/i.test(d.url))return;
+ const key="sm_child:"+d.tabId,stored=await chrome.storage.session.get(key),child=stored[key];
+ if(!child||Date.now()-child.t>10000)return;
+ try{
+  const site=registrable(new URL(d.url).hostname);
+  if(child.lastSite&&site!==child.lastSite&&site!==child.sourceSite)child.bounces=(child.bounces||0)+1;
+  child.lastSite=site;await chrome.storage.session.set({[key]:child});
+  if(!await redirectEnabled(child.src)||await isAllowedRiskOnce(d.url))return;
+  const v=scoreNavigation(child.src,d.url,"popup",child.bounces>=2?4:0);
+  if(child.bounces>=2&&site!==child.sourceSite){
+   v.score=Math.max(v.score,60);
+   v.reasons.push("The new tab bounced through multiple unrelated sites.");
+  }
+  if(v.score>=50){
+   await chrome.storage.session.remove(key);
+   await showRiskWarning(d.tabId,child.src,d.url,v,"popup");
+  }
+ }catch{}
+});
 chrome.webNavigation.onCreatedNavigationTarget.addListener(async d=>{
  try{
   const source=await chrome.tabs.get(d.sourceTabId).catch(()=>null),from=source?.url||"";
   if(!from||!await redirectEnabled(from)||await isAllowedRiskOnce(d.url))return;
+  const sourceSite=registrable(new URL(from).hostname);
+  const targetSite=registrable(new URL(d.url).hostname);
+  await chrome.storage.session.set({"sm_child:"+d.tabId:{src:from,sourceSite,lastSite:targetSite,bounces:0,t:Date.now()}});
   const v=scoreNavigation(from,d.url,"popup");
-  if(v.score>=50)await showRiskWarning(d.tabId,from,d.url,v,"popup");
+  if(v.score>=50){await chrome.storage.session.remove("sm_child:"+d.tabId);await showRiskWarning(d.tabId,from,d.url,v,"popup");}
  }catch{}
 });
 chrome.webRequest.onBeforeRedirect.addListener(d=>{
