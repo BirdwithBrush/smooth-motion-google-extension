@@ -32,6 +32,8 @@
     </section>
     <section class="panel" id="blocking-panel">
       <div class="section-heading"><div><h2>Ad Blocker</h2><p>Block common third-party advertising and tracking requests.</p></div><label class="switch"><input id="adBlockEnabled" type="checkbox"><span></span></label></div>
+      <div class="setting"><div><strong>Redirect guard</strong><small>Warns about suspicious redirects, popunders, HTTPS downgrades and look-alike domains.</small></div><label class="switch"><input id="redirectGuardEnabled" type="checkbox"><span></span></label></div>
+      <div class="setting"><div><strong>ClickFix & fake verification protection</strong><small>Blocks suspicious command-copy tricks and fake CAPTCHA notification prompts. Genuine CAPTCHA frames are excluded.</small></div><label class="switch"><input id="scamProtectionEnabled" type="checkbox"><span></span></label></div>
       <div class="setting vertical"><strong>Expanded filter list</strong><small>Blocks a broader set of ad exchanges, popunder networks, analytics and push-ad services.</small></div>
       <div class="setting"><div><strong>Cosmetic filtering</strong><small>Hides common ad slots and empty banner containers directly on pages.</small></div><span class="pill">On</span></div>
       <div class="setting vertical"><strong>Site-specific controls</strong><small id="siteStatus">Checking this site…</small><button id="pauseSite" class="secondary" type="button" disabled>Pause protection on this site</button><button id="clearHides" class="secondary" type="button" hidden>Restore hidden items</button></div>
@@ -39,7 +41,7 @@
       <p class="result">Right-click an unwanted banner or page element and choose Hide this item (SmoothMotion). Your choice is remembered for that website. Pause protection on a site if a page stops working.</p>
     </section>
   </main>
-  <footer><span id="status">Settings are saved automatically.</span><span>v3.3.0</span></footer>
+  <footer><span id="status">Settings are saved automatically.</span><span>v3.4.0</span></footer>
   <script src="popup.js"></script>
 </body>
 </html>
