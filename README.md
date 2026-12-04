@@ -1,50 +1,36 @@
 # SmoothMotion
 
-SmoothMotion is a Manifest V3 Chrome extension with two independent areas:
+SmoothMotion is a Manifest V3 Chrome extension with separate **Videos / Media**, **Gaming**, and **Ad Blocker** sections.
 
-- **Videos / Media:** lightweight video detection, playback statistics, and optional visual enhancement.
-- **Gaming:** browser animation-frame monitoring, a Game Boost switch, and a configurable HTTP latency probe.
-- **Ad Blocker:** a toggleable basic static ruleset for common advertising and tracking domains.
+## Ad Blocker and browser safety (v3.4.0)
+- Expanded network filtering and cosmetic ad removal.
+- Right-click **Hide this item (SmoothMotion)** to remember unwanted page elements per site.
+- Pause / resume protection for an individual site.
+- **Redirect guard:** scores server redirects, automatic client redirects and new-tab destinations. It warns about known popunder networks, HTTPS-to-HTTP downgrades, brand look-alikes, raw IP destinations, punycode, suspicious TLDs, redirect parameters and long redirect chains. The warning page offers a one-time continue action.
+- **ClickFix protection:** detects fake human-verification pages instructing visitors to open Windows Run / Terminal and paste commands. It blocks matching clipboard writes and copy operations when paired with verification language.
+- **Fake CAPTCHA notification protection:** blocks notification permission requests when the page is using verification lures or when no recent user gesture exists. Recognized CAPTCHA provider frames are excluded.
+- The redirect and scam protections have separate toggles in the Ad Blocker panel. Both also respect the main Ad Blocker switch and per-site pause list.
+
+These checks are heuristic, not a live threat-intelligence service. A warning is not proof that a destination is malicious. Continue only when you independently trust the destination. If a site feature is disrupted, pause protection on that site.
 
 ## Install locally
+1. Open `chrome://extensions`.
+2. Enable **Developer mode**.
+3. Choose **Load unpacked** and select the folder containing `manifest.json`.
+4. After updating an existing installation, click **Reload** on the extension card.
 
-1. Download or clone this repository.
-2. Open Chrome and visit `chrome://extensions`.
-3. Turn on **Developer mode**.
-4. Choose **Load unpacked**.
-5. Select the folder containing `manifest.json`.
+## Videos / Media
+Detects HTML5 video elements, reads playback FPS and dropped-frame statistics where supported, and optionally applies a subtle contrast/saturation filter. This is not optical-flow frame interpolation.
 
-## Features and limitations
-
-### Videos / Media
-- Detects HTML5 video elements.
-- Reads video FPS when the browser exposes `requestVideoFrameCallback`.
-- Displays dropped-frame counts through `getVideoPlaybackQuality`.
-- Optional subtle contrast/saturation adjustment.
-- Detects whether the browser exposes WebGPU.
-
-The enhancement is a visual filter, **not** optical-flow interpolation. The 60/120 FPS selector is a preference label only; it cannot manufacture frames, change the source video's frame rate, or guarantee smoother playback.
-
-### Gaming
-- Estimates the active page's `requestAnimationFrame` cadence.
-- Shows an approximate frame-time measurement and canvas count.
-- Game Boost suspends SmoothMotion's video-monitoring loop while enabled.
-- Optional HTTP response test with average latency and jitter.
-
-Browser FPS is not necessarily the game's internal FPS. The latency probe measures a browser HTTP request to the supplied URL, not necessarily the game server's network ping. The extension cannot force higher game FPS, lower ISP latency, or improve a server's performance.
-
-### Ad Blocker
-- Uses Chrome Declarative Net Request to block selected third-party ad and tracking domains.
-- Includes AniPM-specific network blocks for `acscdn.com`, `usrpubtrck.com`, and `rapidadexchange.com`, scoped to requests initiated by `anipm.pk` or its previous hostname `ani.pm`.
-- Injects a site-specific guard at document start on AniPM that blocks JavaScript `window.open()` popunders; normal anchor links remain available. This can affect site features that intentionally open a new window.
-- Toggle it independently in the Ad Blocker tab.
-- This is a small starter list, not a maintained comprehensive filter list. It will not remove every sponsored item or in-page promotion, and some sites may break when requests are blocked.
+## Gaming
+Measures browser animation-frame cadence and canvas count. Game Boost pauses SmoothMotion's video-monitoring work. The optional latency test measures an HTTP response to the URL you provide, not necessarily the game's actual server ping.
 
 ## Privacy
-Settings are stored with Chrome's `storage.sync`. The extension does not collect analytics or send browsing history to a remote service. The latency test contacts only the endpoint entered by the user.
+Settings use Chrome storage. Custom hide selectors are stored locally. Redirect scoring runs locally in the extension service worker; the extension does not send browsing history to a remote server.
 
 ## Permissions
-- `storage`: save extension settings.
-- `activeTab`: communicate with the currently active tab.
-- `declarativeNetRequest`: block requests matching the bundled ad/tracker rules.
-- `<all_urls>`: inject the content script on pages where the user chooses to use the extension.
+- `storage`: save settings and per-site preferences.
+- `activeTab`, `tabs`, `contextMenus`: current-tab controls and right-click hide.
+- `declarativeNetRequest`: network filtering and per-site allow rules.
+- `webNavigation`, `webRequest`: inspect navigation transitions and server redirects.
+- `<all_urls>`: apply page filtering and scam detection on websites.
