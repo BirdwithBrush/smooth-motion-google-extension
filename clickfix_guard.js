@@ -20,7 +20,7 @@
   const isClickFix = value => command.test(String(value || "")) && lure.test(text());
   const scan = () => {
     const page = text();
-    const winRun = /\b(?:press|type|open|use)\s+(?:the\s+)?(?:windows?\s*)?(?:run|win\s*\+\s*r)\b/i.test(page);
+    const winRun = /(?:win(?:dows)?\s*(?:key\s*)?\+\s*r|\b(?:press|type|open|use)\s+(?:the\s+)?(?:windows?\s*)?run\b)/i.test(page);
     const paste = /\b(?:paste|copy\s+and\s+paste)\b/i.test(page);
     if (lure.test(page) && winRun && paste && /powershell|cmd\.exe|terminal|command/i.test(page)) report("clickfix");
     else if (/\b(?:click|press|tap)\s+(?:the\s+)?allow\b/i.test(page) && lure.test(page) && /notification|permission/i.test(page)) report("fake-captcha");
