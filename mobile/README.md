@@ -24,7 +24,7 @@ The project uses Kotlin, Android Gradle Plugin 8.7.3, Kotlin 2.0.21, Java 17, an
 
 ## Build an installable APK
 
-GitHub Actions builds a debug APK whenever mobile project files are changed in a pull request to `main` or pushed to `main`. After the workflow completes:
+GitHub Actions builds a debug APK whenever mobile project files are pushed to any branch, or changed in a pull request to `main` after the workflow is available on the default branch. After the workflow completes:
 
 1. Open the repository's **Actions** tab.
 2. Select the **Build Android APK** workflow run.
