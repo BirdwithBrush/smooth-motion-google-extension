@@ -78,7 +78,7 @@ async function refreshStats() {
     $("droppedFrames").textContent = stats.droppedFrames ?? "—";
     $("gpuStatus").textContent = stats.gpuAvailable ? "WebGPU available" : "Not detected";
     $("performanceFps").textContent = stats.performanceFps || "—";
-    $("frameTime").textContent = stats.gameFrameTime ? stats.gameFrameTime+" ms" : "—";
+    $("frameTime").textContent = stats.performanceFrameTime ? stats.performanceFrameTime+" ms" : "—";
     $("canvasCount").textContent = stats.canvasCount ?? "—";
   } catch { $("gpuStatus").textContent = "Unavailable"; }
 }
@@ -115,7 +115,7 @@ chrome.runtime.onMessage.addListener(message => {
     $("mediaFps").textContent = s.mediaFps || "—";
     $("droppedFrames").textContent = s.droppedFrames ?? "—";
     $("performanceFps").textContent = s.performanceFps || "—";
-    $("frameTime").textContent = s.gameFrameTime ? s.gameFrameTime+" ms" : "—";
+    $("frameTime").textContent = s.performanceFrameTime ? s.performanceFrameTime+" ms" : "—";
     $("canvasCount").textContent = s.canvasCount ?? "—";
   }
 });
