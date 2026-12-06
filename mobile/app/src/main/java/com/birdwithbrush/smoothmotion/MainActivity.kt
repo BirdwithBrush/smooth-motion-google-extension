@@ -74,7 +74,7 @@ class MainActivity : Activity() {
         }
         address = EditText(this).apply {
             hint = "Search or enter website"
-            singleLine = true
+            setSingleLine(true)
             textSize = 15f
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
@@ -229,7 +229,7 @@ class MainActivity : Activity() {
         }
         val domainInput = EditText(this).apply {
             hint = "example.com"
-            singleLine = true
+            setSingleLine(true)
             textSize = 15f
         }
         inputRow.addView(domainInput, LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -311,13 +311,13 @@ class MainActivity : Activity() {
         }
         val redirectKeys = setOf("url", "target", "redirect", "r", "next", "dest", "destination", "continue", "return")
         if (target.queryParameterNames.any { it.lowercase(Locale.ROOT) in redirectKeys }) reasons += "The URL contains a redirect parameter."
-        val score = reasons.sumOf {
-            when {
-                it.startsWith("This navigation") -> 60
-                it.startsWith("The destination matches") -> 60
-                it.startsWith("The domain contains") -> 30
-                it.startsWith("The destination uses a raw") -> 40
-                it.startsWith("The destination uses a TLD") -> 20
+        val score = reasons.fold(0) { total, reason ->
+            total + when {
+                reason.startsWith("This navigation") -> 60
+                reason.startsWith("The destination matches") -> 60
+                reason.startsWith("The domain contains") -> 30
+                reason.startsWith("The destination uses a raw") -> 40
+                reason.startsWith("The destination uses a TLD") -> 20
                 else -> 10
             }
         }
