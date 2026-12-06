@@ -18,4 +18,4 @@ The Android app applies its protections only to pages opened inside the SmoothMo
 
 ## Build the Android app
 
-Open the `mobile/` folder in Android Studio, allow Gradle to sync, then run the `app` configuration on an Android device or emulator. See [mobile/README.md](mobile/README.md) for details.
+Open the `mobile/` folder in Android Studio to build and run locally. GitHub Actions also builds an installable debug APK; after a successful **Build Android APK** run, download the `SmoothMotion-Android-debug` artifact from the run's **Artifacts** section. See [mobile/README.md](mobile/README.md) for details.
