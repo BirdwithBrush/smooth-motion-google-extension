@@ -306,9 +306,9 @@ class MainActivity : Activity() {
                 const fakeVerification = () => {
                   const t = (document.body && document.body.innerText || '').slice(0, 30000);
                   return /(verify you are human|human verification|complete captcha|security verification|confirm you are not a robot)/i.test(t)
-                    && /(windows\\s*\\+\\s*r|win\\s*\\+\\s*r|powershell|cmd\\.exe|terminal)/i.test(t);
+                    && /(windows\s*\+\s*r|win\s*\+\s*r|powershell|cmd\.exe|terminal)/i.test(t);
                 };
-                const dangerous = /(powershell|cmd\\.exe|mshta|rundll32|wscript|cscript|certutil|bitsadmin)/i;
+                const dangerous = /(powershell|cmd\.exe|mshta|rundll32|wscript|cscript|certutil|bitsadmin)/i;
                 document.addEventListener('copy', e => {
                   const selected = String(window.getSelection() || '');
                   if (fakeVerification() && dangerous.test(selected)) {
