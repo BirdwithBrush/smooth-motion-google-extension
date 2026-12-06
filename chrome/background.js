@@ -1,7 +1,7 @@
 const DEFAULTS = {
   mediaEnabled:true, mediaEnhancement:true, mediaStrength:35, targetFps:"auto",
   performanceEnabled:false, performanceBoost:false, performanceMonitor:true, latencyEndpoint:"",
-  adBlockEnabled:true, pausedSites:[], redirectGuardEnabled:true, scamProtectionEnabled:true
+  adBlockEnabled:true, pausedSites:[], siteAllowlist:[], redirectGuardEnabled:true, scamProtectionEnabled:true
 };
 const MULTI = new Set(["co.uk","org.uk","ac.uk","gov.uk","com.au","co.nz","co.jp","co.in","com.br","co.za","org.za","gov.za","ac.za","co.ke","com.ng","co.tz","co.ug","co.zw","co.bw","com.gh","com.eg","co.zm"]);
 function siteOf(host) {
@@ -14,6 +14,16 @@ async function applyPausedSites() {
   const domains=[...new Set(pausedSites.filter(x=>typeof x==="string"&&x.includes(".")))].slice(0,100);
   const addRules=domains.length?[{id:10000,priority:100,action:{type:"allow"},condition:{initiatorDomains:domains,resourceTypes:["main_frame","sub_frame","stylesheet","script","image","font","object","xmlhttprequest","ping","csp_report","media","websocket","other"]}}]:[];
   await chrome.declarativeNetRequest.updateDynamicRules({removeRuleIds:[10000],addRules});
+}
+async function applySiteAllowlist() {
+  const {siteAllowlist=[]}=await chrome.storage.sync.get({siteAllowlist:[]});
+  const domains=[...new Set(siteAllowlist.filter(x=>typeof x==="string"&&/^[a-z0-9.-]+$/i.test(x)&&x.includes(".")).map(x=>x.toLowerCase()))].slice(0,100);
+  const resourceTypes=["main_frame","sub_frame","stylesheet","script","image","font","object","xmlhttprequest","ping","csp_report","media","websocket","other"];
+  const addRules=domains.length?[
+    {id:11000,priority:1000,action:{type:"allow"},condition:{requestDomains:domains,resourceTypes}},
+    {id:11001,priority:1000,action:{type:"allow"},condition:{initiatorDomains:domains,resourceTypes}}
+  ]:[];
+  await chrome.declarativeNetRequest.updateDynamicRules({removeRuleIds:[11000,11001],addRules});
 }
 async function setupMenu(){
   try{await chrome.contextMenus.removeAll();chrome.contextMenus.create({id:"smoothmotion-hide-item",title:"Hide this item (SmoothMotion)",contexts:["all"]});}catch{}
@@ -32,10 +42,10 @@ chrome.runtime.onInstalled.addListener(async()=>{
   const current=await chrome.storage.sync.get(null),missing={};
   for(const [k,v] of Object.entries(DEFAULTS))if(current[k]===undefined)missing[k]=v;
   if(Object.keys(missing).length)await chrome.storage.sync.set(missing);
-  await applyPausedSites();await setupMenu();
+  await applyPausedSites();await applySiteAllowlist();await setupMenu();
 });
-chrome.runtime.onStartup.addListener(async()=>{await migratePerformanceSettings();applyPausedSites();setupMenu();});
-chrome.storage.onChanged.addListener((changes,area)=>{if(area==="sync"&&changes.pausedSites)applyPausedSites().catch(()=>{});});
+chrome.runtime.onStartup.addListener(async()=>{await migratePerformanceSettings();applyPausedSites();applySiteAllowlist();setupMenu();});
+chrome.storage.onChanged.addListener((changes,area)=>{if(area==="sync"&&changes.pausedSites)applyPausedSites().catch(()=>{});if(area==="sync"&&changes.siteAllowlist)applySiteAllowlist().catch(()=>{});});
 chrome.contextMenus.onClicked.addListener(async(info,tab)=>{
   if(info.menuItemId!=="smoothmotion-hide-item"||!tab?.id)return;
   const key="contextTarget:"+tab.id,stored=await chrome.storage.session.get(key),target=stored[key];

@@ -1,5 +1,5 @@
 const defaults = {
-  mediaEnabled:true, mediaEnhancement:true, mediaStrength:35, targetFps:"auto", pausedSites:[],
+  mediaEnabled:true, mediaEnhancement:true, mediaStrength:35, targetFps:"auto", pausedSites:[], siteAllowlist:[],
   performanceEnabled:false, performanceBoost:false, performanceMonitor:true, latencyEndpoint:"", adBlockEnabled:true, redirectGuardEnabled:true, scamProtectionEnabled:true
 };
 const legacyPerformanceKeys = {
@@ -28,6 +28,7 @@ async function load() {
   $("strengthValue").textContent = values.mediaStrength + "%";
   $("blockStatus").textContent = values.adBlockEnabled ? "On" : "Off";
   await refreshAdblockSite();
+  await renderAllowedSites(values.siteAllowlist || []);
   await setAdRules(values.adBlockEnabled);
   updateEnabled();
   refreshStats();
@@ -148,4 +149,47 @@ async function refreshAdblockSite() {
     $("pauseSite").disabled=true;
   }
 }
+function normalizeAllowedDomain(raw) {
+  let value=String(raw||"").trim();
+  if(!value)return "";
+  if(!/^https?:\/\//i.test(value))value="https://"+value;
+  try {
+    const url=new URL(value);
+    if(!["http:","https:"].includes(url.protocol)||!url.hostname.includes("."))return "";
+    return url.hostname.toLowerCase().replace(/^www\./,"").replace(/\.$/,"");
+  } catch { return ""; }
+}
+async function renderAllowedSites(sites) {
+  const list=$("allowedSitesList");
+  list.replaceChildren();
+  const unique=[...new Set(sites)].sort();
+  $("allowlistStatus").textContent=unique.length ? unique.length+" site"+(unique.length===1?"":"s")+" excluded from ad blocking." : "No sites added.";
+  for(const domain of unique) {
+    const li=document.createElement("li");
+    const label=document.createElement("span");label.textContent=domain;
+    const remove=document.createElement("button");remove.type="button";remove.className="remove-allowed";remove.textContent="Remove";
+    remove.addEventListener("click",async()=>{
+      const next=unique.filter(x=>x!==domain);
+      await chrome.storage.sync.set({siteAllowlist:next});
+      await renderAllowedSites(next);
+      $("status").textContent="Removed "+domain+" from the allowlist.";
+    });
+    li.append(label,remove);list.append(li);
+  }
+}
+async function addAllowedSite() {
+  const domain=normalizeAllowedDomain($("allowSiteInput").value);
+  if(!domain){$("allowlistStatus").textContent="Enter a valid domain, for example example.com.";return;}
+  const {siteAllowlist=[]}=await chrome.storage.sync.get({siteAllowlist:[]});
+  if(siteAllowlist.includes(domain)){$("allowlistStatus").textContent=domain+" is already allowed.";return;}
+  if(siteAllowlist.length>=100){$("allowlistStatus").textContent="The allowlist is full (100 sites).";return;}
+  const next=[...siteAllowlist,domain];
+  await chrome.storage.sync.set({siteAllowlist:next});
+  $("allowSiteInput").value="";
+  await renderAllowedSites(next);
+  $("status").textContent="Added "+domain+" to the allowlist.";
+}
+$("addAllowedSite").addEventListener("click",addAllowedSite);
+$("allowSiteInput").addEventListener("keydown",event=>{if(event.key==="Enter")addAllowedSite();});
+
 load();
