@@ -185,6 +185,14 @@ class MainActivity : Activity() {
             "https://www.google.com/search?q=" + Uri.encode(input)
         } else if (input.startsWith("https://", true) || input.startsWith("http://", true)) input
         else "https://$input"
+        val target = Uri.parse(destination)
+        if (prefs.getBoolean("redirectGuard", true)) {
+            val reasons = riskReasons(target)
+            if (reasons.isNotEmpty()) {
+                showRiskWarning(target, reasons)
+                return
+            }
+        }
         browser.loadUrl(destination)
     }
 
