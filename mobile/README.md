@@ -16,10 +16,22 @@ The project uses Kotlin, Android Gradle Plugin 8.7.3, Kotlin 2.0.21, Java 17, an
 
 - Built-in browser with address/search field, back, forward, reload and home controls.
 - Request blocking using the ad/tracker domain list adapted from the Chrome rules.
+- Editable site allowlist: add or remove domains to exempt a site and its subdomains from ad/tracker blocking.
 - Redirect warning heuristics for HTTPS-to-HTTP downgrades, IP-address hosts, punycode, suspicious TLDs, known popunder hosts and redirect chains.
 - A lightweight ClickFix/fake-verification clipboard-lure detector injected into pages.
 - Video visual enhancement toggle and a Performance Boost toggle that disables SmoothMotion's own page enhancements/monitoring.
 - Basic page animation-frame and canvas diagnostics.
+
+## Build an installable APK
+
+GitHub Actions builds a debug APK whenever mobile project files are changed in a pull request to `main` or pushed to `main`. After the workflow completes:
+
+1. Open the repository's **Actions** tab.
+2. Select the **Build Android APK** workflow run.
+3. Under **Artifacts**, download `SmoothMotion-Android-debug`.
+4. Extract the ZIP and install `app-debug.apk` on your Android device. Android may ask you to allow installs from the app used to open the APK.
+
+This is a debug-signed APK for testing, not a Play Store release. It is not signed with a private release key.
 
 ## Scope and limitations
 
