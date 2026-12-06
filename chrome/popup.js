@@ -1,0 +1,151 @@
+const defaults = {
+  mediaEnabled:true, mediaEnhancement:true, mediaStrength:35, targetFps:"auto", pausedSites:[],
+  performanceEnabled:false, performanceBoost:false, performanceMonitor:true, latencyEndpoint:"", adBlockEnabled:true, redirectGuardEnabled:true, scamProtectionEnabled:true
+};
+const legacyPerformanceKeys = {
+  gamingEnabled:"performanceEnabled",
+  gameBoost:"performanceBoost",
+  gameMonitor:"performanceMonitor",
+  pingEndpoint:"latencyEndpoint"
+};
+async function readSettingsWithMigration() {
+  const stored = await chrome.storage.sync.get(null);
+  const migrated = {};
+  for (const [oldKey,newKey] of Object.entries(legacyPerformanceKeys)) {
+    if (stored[newKey] === undefined && stored[oldKey] !== undefined) migrated[newKey] = stored[oldKey];
+  }
+  if (Object.keys(migrated).length) await chrome.storage.sync.set(migrated);
+  await chrome.storage.sync.remove(Object.keys(legacyPerformanceKeys));
+  return {...stored,...migrated};
+}
+const $ = id => document.getElementById(id);
+const controls = ["mediaEnabled","mediaEnhancement","mediaStrength","targetFps","performanceEnabled","performanceBoost","performanceMonitor","latencyEndpoint","adBlockEnabled","redirectGuardEnabled","scamProtectionEnabled"];
+
+async function load() {
+  const values = {...defaults, ...(await readSettingsWithMigration())};
+  for (const id of controls) $(id).value = values[id];
+  for (const id of ["mediaEnabled","mediaEnhancement","performanceEnabled","performanceBoost","performanceMonitor","adBlockEnabled","redirectGuardEnabled","scamProtectionEnabled"]) $(id).checked = !!values[id];
+  $("strengthValue").textContent = values.mediaStrength + "%";
+  $("blockStatus").textContent = values.adBlockEnabled ? "On" : "Off";
+  await refreshAdblockSite();
+  await setAdRules(values.adBlockEnabled);
+  updateEnabled();
+  refreshStats();
+}
+function updateEnabled() {
+  $("mediaEnhancement").disabled = !$("mediaEnabled").checked;
+  $("mediaStrength").disabled = !$("mediaEnabled").checked || !$("mediaEnhancement").checked;
+  $("performanceBoost").disabled = !$("performanceEnabled").checked;
+  $("performanceMonitor").disabled = !$("performanceEnabled").checked;
+}
+async function setAdRules(enabled) {
+  await chrome.declarativeNetRequest.updateEnabledRulesets({
+    enableRulesetIds: enabled ? ["basic_adblock"] : [],
+    disableRulesetIds: enabled ? [] : ["basic_adblock"]
+  });
+}
+async function save(id, value) {
+  if (id === "adBlockEnabled") {
+    try {
+      await setAdRules(value);
+      $("blockStatus").textContent = value ? "On" : "Off";
+    } catch (error) {
+      $("adBlockEnabled").checked = !value;
+      $("status").textContent = "Ad blocker error: " + error.message;
+      return;
+    }
+  }
+  await chrome.storage.sync.set({[id]:value});
+  $("status").textContent = "Saved.";
+  updateEnabled();
+}
+for (const id of controls) {
+  const el = $(id);
+  el.addEventListener("change", () => save(id, el.type === "checkbox" ? el.checked : el.type === "range" ? Number(el.value) : el.value));
+}
+$("mediaStrength").addEventListener("input", () => $("strengthValue").textContent = $("mediaStrength").value + "%");
+document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===tab));
+  document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===tab.dataset.tab+"-panel"));
+}));
+async function refreshStats() {
+  $("gpuStatus").textContent = "Check on page";
+  try {
+    const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
+    if (!tab?.id || !/^https?:/.test(tab.url||"")) return;
+    const stats = await chrome.tabs.sendMessage(tab.id,{type:"SMOOTHMOTION_GET_STATS"});
+    $("mediaFps").textContent = stats.mediaFps ? stats.mediaFps : "—";
+    $("droppedFrames").textContent = stats.droppedFrames ?? "—";
+    $("gpuStatus").textContent = stats.gpuAvailable ? "WebGPU available" : "Not detected";
+    $("performanceFps").textContent = stats.performanceFps || "—";
+    $("frameTime").textContent = stats.performanceFrameTime ? stats.performanceFrameTime+" ms" : "—";
+    $("canvasCount").textContent = stats.canvasCount ?? "—";
+  } catch { $("gpuStatus").textContent = "Unavailable"; }
+}
+$("latencyButton").addEventListener("click", async () => {
+  const endpoint = $("latencyEndpoint").value.trim();
+  if (!endpoint) { $("latencyResult").textContent = "Enter an endpoint URL first."; return; }
+  let url;
+  try { url = new URL(endpoint); if (!["http:","https:"].includes(url.protocol)) throw new Error(); }
+  catch { $("latencyResult").textContent = "Enter a valid HTTP or HTTPS URL."; return; }
+  $("latencyButton").disabled = true;
+  $("latencyResult").textContent = "Testing…";
+  const samples = [];
+  for (let i=0;i<5;i++) {
+    const start = performance.now();
+    try {
+      await new Promise((resolve,reject) => {
+        const img = new Image();
+        const timer = setTimeout(()=>{img.src="";reject(new Error("timeout"));},4000);
+        img.onload = img.onerror = () => {clearTimeout(timer);resolve();};
+        img.src = url.href + (url.search ? "&" : "?") + "_sm_ping=" + Date.now() + "_" + i;
+      });
+      samples.push(performance.now()-start);
+    } catch {}
+  }
+  $("latencyButton").disabled = false;
+  if (!samples.length) { $("latencyResult").textContent = "No response. Check the URL and try again."; return; }
+  const avg = samples.reduce((a,b)=>a+b,0)/samples.length;
+  const jitter = samples.length>1 ? samples.slice(1).reduce((a,b,i)=>a+Math.abs(b-samples[i]),0)/(samples.length-1) : 0;
+  $("latencyResult").textContent = `HTTP response: ${Math.round(avg)} ms average · ${Math.round(jitter)} ms jitter (${samples.length}/5 replies)`;
+});
+chrome.runtime.onMessage.addListener(message => {
+  if (message?.type === "SMOOTHMOTION_STATS") {
+    const s = message.stats;
+    $("mediaFps").textContent = s.mediaFps || "—";
+    $("droppedFrames").textContent = s.droppedFrames ?? "—";
+    $("performanceFps").textContent = s.performanceFps || "—";
+    $("frameTime").textContent = s.performanceFrameTime ? s.performanceFrameTime+" ms" : "—";
+    $("canvasCount").textContent = s.canvasCount ?? "—";
+  }
+});
+async function refreshAdblockSite() {
+  try {
+    const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+    if(!tab?.url || !/^https?:/.test(tab.url)) {
+      $("siteStatus").textContent="Open a website to use site-specific controls.";
+      $("pauseSite").disabled=true;
+      $("clearHides").hidden=true;
+      return;
+    }
+    const state=await chrome.runtime.sendMessage({type:"SMOOTHMOTION_GET_ADBLOCK_STATE",url:tab.url});
+    $("siteStatus").textContent=state.paused ? "Protection is paused on "+state.site+"." : "Protection is active on "+state.site+".";
+    $("pauseSite").disabled=false;
+    $("pauseSite").textContent=state.paused ? "Resume protection on "+state.site : "Pause protection on "+state.site;
+    $("clearHides").hidden=!state.hiddenCount;
+    $("clearHides").textContent="Restore "+state.hiddenCount+" hidden item"+(state.hiddenCount===1?"":"s");
+    $("pauseSite").onclick=async()=>{
+      await chrome.runtime.sendMessage({type:"SMOOTHMOTION_TOGGLE_SITE",site:state.site});
+      await refreshAdblockSite();
+    };
+    $("clearHides").onclick=async()=>{
+      await chrome.runtime.sendMessage({type:"SMOOTHMOTION_CLEAR_CUSTOM_HIDES",site:state.site});
+      try{await chrome.tabs.reload(tab.id);}catch{}
+      await refreshAdblockSite();
+    };
+  } catch {
+    $("siteStatus").textContent="Site controls unavailable on this page.";
+    $("pauseSite").disabled=true;
+  }
+}
+load();
