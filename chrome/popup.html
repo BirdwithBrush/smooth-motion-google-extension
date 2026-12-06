@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SmoothMotion</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header><div class="brand-mark">SM</div><div><h1>SmoothMotion</h1><p>Playback & performance tools</p></div></header>
+  <nav class="tabs" aria-label="Settings sections">
+    <button class="tab active" data-tab="media">Videos / Media</button>
+    <button class="tab" data-tab="performance">Performance</button>
+    <button class="tab" data-tab="blocking">Ad Blocker</button>
+  </nav>
+
+  <main>
+    <section class="panel active" id="media-panel">
+      <div class="section-heading"><div><h2>Videos / Media</h2><p>Controls for video playback and visual presentation.</p></div><label class="switch"><input id="mediaEnabled" type="checkbox"><span></span></label></div>
+      <div class="setting"><div><strong>Visual enhancement</strong><small>Subtle contrast and colour adjustment. This is not AI frame interpolation.</small></div><label class="switch"><input id="mediaEnhancement" type="checkbox"><span></span></label></div>
+      <div class="setting vertical"><div class="line"><strong>Enhancement strength</strong><output id="strengthValue">35%</output></div><input id="mediaStrength" type="range" min="0" max="100" step="5"></div>
+      <div class="setting vertical"><label for="targetFps"><strong>Frame-rate target preference</strong></label><select id="targetFps"><option value="auto">Automatic</option><option value="60">60 FPS preference</option><option value="120">120 FPS preference</option></select><small>This preference cannot force a video's source frame rate to change.</small></div>
+      <div class="stats"><div><span>Detected video FPS</span><strong id="mediaFps">—</strong></div><div><span>Dropped frames</span><strong id="droppedFrames">—</strong></div><div><span>GPU API</span><strong id="gpuStatus">Checking…</strong></div></div>
+    </section>
+
+    <section class="panel" id="performance-panel">
+      <div class="section-heading"><div><h2>Performance</h2><p>Browser performance controls and lightweight diagnostics.</p></div><label class="switch"><input id="performanceEnabled" type="checkbox"><span></span></label></div>
+      <div class="setting"><div><strong>Performance Boost</strong><small>Temporarily pauses SmoothMotion's video monitoring and visual effects to reduce its background overhead.</small></div><label class="switch"><input id="performanceBoost" type="checkbox"><span></span></label></div>
+      <div class="setting"><div><strong>Performance monitoring</strong><small>Measures browser animation-frame cadence; this is an estimate of page rendering, not a hardware benchmark.</small></div><label class="switch"><input id="performanceMonitor" type="checkbox"><span></span></label></div>
+      <div class="stats"><div><span>Animation FPS estimate</span><strong id="performanceFps">—</strong></div><div><span>Frame time</span><strong id="frameTime">—</strong></div><div><span>Canvas count</span><strong id="canvasCount">—</strong></div></div>
+      <div class="setting vertical"><label for="latencyEndpoint"><strong>Latency test endpoint</strong></label><input id="latencyEndpoint" type="url" placeholder="https://example.com/favicon.ico"><small>Tests HTTP response time for the URL you provide. This is a basic network check, not a direct measurement of application-server latency.</small><button id="latencyButton" class="secondary">Run latency test</button><p id="latencyResult" class="result">No test run yet.</p></div>
+    </section>
+    <section class="panel" id="blocking-panel">
+      <div class="section-heading"><div><h2>Ad Blocker</h2><p>Block common third-party advertising and tracking requests.</p></div><label class="switch"><input id="adBlockEnabled" type="checkbox"><span></span></label></div>
+      <div class="setting"><div><strong>Redirect guard</strong><small>Warns about suspicious redirects, popunders, HTTPS downgrades and look-alike domains.</small></div><label class="switch"><input id="redirectGuardEnabled" type="checkbox"><span></span></label></div>
+      <div class="setting"><div><strong>ClickFix & fake verification protection</strong><small>Blocks suspicious command-copy tricks and fake CAPTCHA notification prompts. Genuine CAPTCHA frames are excluded.</small></div><label class="switch"><input id="scamProtectionEnabled" type="checkbox"><span></span></label></div>
+      <div class="setting vertical"><strong>Expanded filter list</strong><small>Blocks a broader set of ad exchanges, popunder networks, analytics and push-ad services.</small></div>
+      <div class="setting"><div><strong>Cosmetic filtering</strong><small>Hides common ad slots and empty banner containers directly on pages.</small></div><span class="pill">On</span></div>
+      <div class="setting vertical"><strong>Site-specific controls</strong><small id="siteStatus">Checking this site…</small><button id="pauseSite" class="secondary" type="button" disabled>Pause protection on this site</button><button id="clearHides" class="secondary" type="button" hidden>Restore hidden items</button></div>
+      <div class="stats"><div><span>Filter rules</span><strong id="ruleCount">192 domains</strong></div><div><span>Blocking</span><strong id="blockStatus">On</strong></div><div><span>Mode</span><strong>Enhanced</strong></div></div>
+      <p class="result">Right-click an unwanted banner or page element and choose Hide this item (SmoothMotion). Your choice is remembered for that website. Pause protection on a site if a page stops working.</p>
+    </section>
+  </main>
+  <footer><span id="status">Settings are saved automatically.</span><span>v3.5.0</span></footer>
+  <script src="popup.js"></script>
+</body>
+</html>
