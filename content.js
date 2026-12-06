@@ -89,7 +89,7 @@
       if (elapsed >= 1000) {
         const fps = Math.round(performanceFrames * 1000 / elapsed);
         const frameTime = performanceSamples.length ? performanceSamples.reduce((a,b)=>a+b,0)/performanceSamples.length : 0;
-        chrome.runtime.sendMessage({type:"SMOOTHMOTION_STATS",stats:{...getStats(),performanceFps:fps,gameFrameTime:Math.round(frameTime*10)/10}}).catch(()=>{});
+        chrome.runtime.sendMessage({type:"SMOOTHMOTION_STATS",stats:{...getStats(),performanceFps:fps,performanceFrameTime:Math.round(frameTime*10)/10}}).catch(()=>{});
         performanceFrames = 0;
         performanceLast = now;
         performanceSamples = [];
@@ -107,7 +107,7 @@
       droppedFrames: videoStats.dropped,
       totalFrames: videoStats.total,
       performanceFps: 0,
-      gameFrameTime: 0,
+      performanceFrameTime: 0,
       gpuAvailable,
       canvasCount
     };
