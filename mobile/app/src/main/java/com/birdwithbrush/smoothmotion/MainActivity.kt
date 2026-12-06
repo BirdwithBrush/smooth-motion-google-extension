@@ -198,7 +198,93 @@ class MainActivity : Activity() {
 
     private fun isBlockedHost(host: String): Boolean {
         val normalized = host.lowercase(Locale.ROOT).trimEnd('.')
+        val allowed = prefs.getStringSet("allowedSites", emptySet()) ?: emptySet()
+        if (allowed.any { normalized == it || normalized.endsWith(".$it") }) return false
         return blockedDomains.any { normalized == it || normalized.endsWith(".$it") }
+    }
+
+    private fun normalizeAllowedDomain(raw: String): String? {
+        val value = raw.trim().let { if (it.startsWith("http://", true) || it.startsWith("https://", true)) it else "https://$it" }
+        val host = runCatching { Uri.parse(value).host?.lowercase(Locale.ROOT)?.trimEnd('.') }.getOrNull()
+        if (host.isNullOrBlank() || !host.contains(".") || host.any { !(it.isLetterOrDigit() || it == '.' || it == '-') }) return null
+        return host.removePrefix("www.")
+    }
+
+    private fun showAllowedSites() {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+        }
+        val inputRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val domainInput = EditText(this).apply {
+            hint = "example.com"
+            singleLine = true
+            textSize = 15f
+        }
+        inputRow.addView(domainInput, LinearLayout.LayoutParams(0, dp(48), 1f))
+        panel.addView(inputRow)
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        panel.addView(list)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Sites excluded from ad blocking")
+            .setView(ScrollView(this).apply { addView(panel) })
+            .setNegativeButton("Close", null)
+            .create()
+
+        fun renderList() {
+            list.removeAllViews()
+            val domains = (prefs.getStringSet("allowedSites", emptySet()) ?: emptySet()).toSortedSet()
+            if (domains.isEmpty()) {
+                list.addView(TextView(this).apply {
+                    text = "No sites added yet."
+                    setTextColor(Color.DKGRAY)
+                    setPadding(0, dp(12), 0, dp(12))
+                })
+            }
+            domains.forEach { domain ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(4), 0, dp(4))
+                }
+                row.addView(TextView(this).apply {
+                    text = domain
+                    textSize = 14f
+                    setTextColor(Color.BLACK)
+                }, LinearLayout.LayoutParams(0, dp(42), 1f))
+                row.addView(button("Remove") {
+                    val next = domains.toMutableSet().apply { remove(domain) }
+                    prefs.edit().putStringSet("allowedSites", next).apply()
+                    renderList()
+                    browser.reload()
+                })
+                list.addView(row)
+            }
+        }
+
+        val addButton = button("Add site") {
+            val domain = normalizeAllowedDomain(domainInput.text.toString())
+            if (domain == null) {
+                Toast.makeText(this, "Enter a valid domain such as example.com", Toast.LENGTH_SHORT).show()
+            } else {
+                val next = (prefs.getStringSet("allowedSites", emptySet()) ?: emptySet()).toMutableSet()
+                if (next.size >= 100 && domain !in next) {
+                    Toast.makeText(this, "The allowlist is full (100 sites)", Toast.LENGTH_SHORT).show()
+                } else {
+                    next.add(domain)
+                    prefs.edit().putStringSet("allowedSites", next).apply()
+                    domainInput.text.clear()
+                    renderList()
+                    browser.reload()
+                }
+            }
+        }
+        panel.addView(addButton)
+        renderList()
+        dialog.show()
     }
 
     private fun riskReasons(target: Uri): List<String> {
@@ -263,6 +349,7 @@ class MainActivity : Activity() {
             checks[key] = check
             panel.addView(check)
         }
+        panel.addView(button("Manage allowed sites") { showAllowedSites() })
         val note = TextView(this).apply {
             text = "Performance Boost disables SmoothMotion's own page enhancements and monitoring. It cannot increase your phone's hardware performance."
             textSize = 12f
