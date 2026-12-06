@@ -29,6 +29,7 @@ class MainActivity : Activity() {
     private lateinit var browser: WebView
     private lateinit var address: EditText
     private lateinit var status: TextView
+    @Volatile private var currentPageHost: String = ""
     private val prefs by lazy { getSharedPreferences("smoothmotion_settings", MODE_PRIVATE) }
     private val blockedDomains: Set<String> by lazy {
         assets.open("adblock-domains.txt").bufferedReader().useLines { lines ->
@@ -136,7 +137,7 @@ class MainActivity : Activity() {
             override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
                 val req = request ?: return null
                 val host = req.url.host ?: return null
-                if (!req.isForMainFrame && prefs.getBoolean("adBlock", true) && isBlockedHost(host)) {
+                if (!req.isForMainFrame && prefs.getBoolean("adBlock", true) && !isAllowlistedHost(currentPageHost) && isBlockedHost(host)) {
                     return WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(ByteArray(0)))
                 }
                 return super.shouldInterceptRequest(view, request)
@@ -148,6 +149,7 @@ class MainActivity : Activity() {
                 val target = req.url
                 if (target.scheme != "https" && target.scheme != "http") return true
                 val host = target.host ?: return true
+                currentPageHost = host.lowercase(Locale.ROOT)
                 if (prefs.getBoolean("adBlock", true) && isBlockedHost(host)) {
                     runOnUiThread { Toast.makeText(this@MainActivity, "Blocked an advertising destination", Toast.LENGTH_SHORT).show() }
                     return true
@@ -164,6 +166,7 @@ class MainActivity : Activity() {
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                 super.onPageStarted(view, url, favicon)
+                currentPageHost = runCatching { Uri.parse(url ?: "").host?.lowercase(Locale.ROOT) ?: "" }.getOrDefault("")
                 status.text = "Loading…"
             }
 
@@ -198,9 +201,14 @@ class MainActivity : Activity() {
 
     private fun isBlockedHost(host: String): Boolean {
         val normalized = host.lowercase(Locale.ROOT).trimEnd('.')
-        val allowed = prefs.getStringSet("allowedSites", emptySet()) ?: emptySet()
-        if (allowed.any { normalized == it || normalized.endsWith(".$it") }) return false
+        if (isAllowlistedHost(normalized)) return false
         return blockedDomains.any { normalized == it || normalized.endsWith(".$it") }
+    }
+
+    private fun isAllowlistedHost(host: String): Boolean {
+        val normalized = host.lowercase(Locale.ROOT).trimEnd('.')
+        val allowed = prefs.getStringSet("allowedSites", emptySet()) ?: emptySet()
+        return allowed.any { normalized == it || normalized.endsWith(".$it") }
     }
 
     private fun normalizeAllowedDomain(raw: String): String? {
