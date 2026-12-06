@@ -1,8 +1,8 @@
 # SmoothMotion
 
-SmoothMotion is a Manifest V3 Chrome extension with separate **Videos / Media**, **Gaming**, and **Ad Blocker** sections.
+SmoothMotion is a Manifest V3 Chrome extension with separate **Videos / Media**, **Performance**, and **Ad Blocker** sections.
 
-## Ad Blocker and browser safety (v3.4.0)
+## Ad Blocker and browser safety (v3.5.0)
 - Expanded network filtering and cosmetic ad removal.
 - Right-click **Hide this item (SmoothMotion)** to remember unwanted page elements per site.
 - Pause / resume protection for an individual site.
@@ -22,8 +22,8 @@ These checks are heuristic, not a live threat-intelligence service. A warning is
 ## Videos / Media
 Detects HTML5 video elements, reads playback FPS and dropped-frame statistics where supported, and optionally applies a subtle contrast/saturation filter. This is not optical-flow frame interpolation.
 
-## Gaming
-Measures browser animation-frame cadence and canvas count. Game Boost pauses SmoothMotion's video-monitoring work. The optional latency test measures an HTTP response to the URL you provide, not necessarily the game's actual server ping.
+## Performance
+Performance Boost temporarily pauses SmoothMotion video monitoring and visual effects to reduce the extension's own background overhead. Performance monitoring estimates browser animation-frame cadence and reports canvas count; it is not a hardware benchmark or a guaranteed in-game FPS reading. The optional latency test measures HTTP response time for the URL you provide, not the application's actual server latency.
 
 ## Privacy
 Settings use Chrome storage. Custom hide selectors are stored locally. Redirect scoring runs locally in the extension service worker; the extension does not send browsing history to a remote server.
