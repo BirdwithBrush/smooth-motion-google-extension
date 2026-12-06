@@ -1,14 +1,30 @@
 const defaults = {
   mediaEnabled:true, mediaEnhancement:true, mediaStrength:35, targetFps:"auto", pausedSites:[],
-  gamingEnabled:false, gameBoost:false, gameMonitor:true, pingEndpoint:"", adBlockEnabled:true, redirectGuardEnabled:true, scamProtectionEnabled:true
+  performanceEnabled:false, performanceBoost:false, performanceMonitor:true, latencyEndpoint:"", adBlockEnabled:true, redirectGuardEnabled:true, scamProtectionEnabled:true
 };
+const legacyPerformanceKeys = {
+  gamingEnabled:"performanceEnabled",
+  gameBoost:"performanceBoost",
+  gameMonitor:"performanceMonitor",
+  pingEndpoint:"latencyEndpoint"
+};
+async function readSettingsWithMigration() {
+  const stored = await chrome.storage.sync.get(null);
+  const migrated = {};
+  for (const [oldKey,newKey] of Object.entries(legacyPerformanceKeys)) {
+    if (stored[newKey] === undefined && stored[oldKey] !== undefined) migrated[newKey] = stored[oldKey];
+  }
+  if (Object.keys(migrated).length) await chrome.storage.sync.set(migrated);
+  await chrome.storage.sync.remove(Object.keys(legacyPerformanceKeys));
+  return {...stored,...migrated};
+}
 const $ = id => document.getElementById(id);
-const controls = ["mediaEnabled","mediaEnhancement","mediaStrength","targetFps","gamingEnabled","gameBoost","gameMonitor","pingEndpoint","adBlockEnabled","redirectGuardEnabled","scamProtectionEnabled"];
+const controls = ["mediaEnabled","mediaEnhancement","mediaStrength","targetFps","performanceEnabled","performanceBoost","performanceMonitor","latencyEndpoint","adBlockEnabled","redirectGuardEnabled","scamProtectionEnabled"];
 
 async function load() {
-  const values = {...defaults, ...(await chrome.storage.sync.get(defaults))};
+  const values = {...defaults, ...(await readSettingsWithMigration())};
   for (const id of controls) $(id).value = values[id];
-  for (const id of ["mediaEnabled","mediaEnhancement","gamingEnabled","gameBoost","gameMonitor","adBlockEnabled","redirectGuardEnabled","scamProtectionEnabled"]) $(id).checked = !!values[id];
+  for (const id of ["mediaEnabled","mediaEnhancement","performanceEnabled","performanceBoost","performanceMonitor","adBlockEnabled","redirectGuardEnabled","scamProtectionEnabled"]) $(id).checked = !!values[id];
   $("strengthValue").textContent = values.mediaStrength + "%";
   $("blockStatus").textContent = values.adBlockEnabled ? "On" : "Off";
   await refreshAdblockSite();
@@ -19,8 +35,8 @@ async function load() {
 function updateEnabled() {
   $("mediaEnhancement").disabled = !$("mediaEnabled").checked;
   $("mediaStrength").disabled = !$("mediaEnabled").checked || !$("mediaEnhancement").checked;
-  $("gameBoost").disabled = !$("gamingEnabled").checked;
-  $("gameMonitor").disabled = !$("gamingEnabled").checked;
+  $("performanceBoost").disabled = !$("performanceEnabled").checked;
+  $("performanceMonitor").disabled = !$("performanceEnabled").checked;
 }
 async function setAdRules(enabled) {
   await chrome.declarativeNetRequest.updateEnabledRulesets({
@@ -61,19 +77,19 @@ async function refreshStats() {
     $("mediaFps").textContent = stats.mediaFps ? stats.mediaFps : "—";
     $("droppedFrames").textContent = stats.droppedFrames ?? "—";
     $("gpuStatus").textContent = stats.gpuAvailable ? "WebGPU available" : "Not detected";
-    $("gameFps").textContent = stats.gameFps || "—";
-    $("frameTime").textContent = stats.gameFrameTime ? stats.gameFrameTime+" ms" : "—";
+    $("performanceFps").textContent = stats.performanceFps || "—";
+    $("frameTime").textContent = stats.performanceFrameTime ? stats.performanceFrameTime+" ms" : "—";
     $("canvasCount").textContent = stats.canvasCount ?? "—";
   } catch { $("gpuStatus").textContent = "Unavailable"; }
 }
-$("pingButton").addEventListener("click", async () => {
-  const endpoint = $("pingEndpoint").value.trim();
-  if (!endpoint) { $("pingResult").textContent = "Enter an endpoint URL first."; return; }
+$("latencyButton").addEventListener("click", async () => {
+  const endpoint = $("latencyEndpoint").value.trim();
+  if (!endpoint) { $("latencyResult").textContent = "Enter an endpoint URL first."; return; }
   let url;
   try { url = new URL(endpoint); if (!["http:","https:"].includes(url.protocol)) throw new Error(); }
-  catch { $("pingResult").textContent = "Enter a valid HTTP or HTTPS URL."; return; }
-  $("pingButton").disabled = true;
-  $("pingResult").textContent = "Testing…";
+  catch { $("latencyResult").textContent = "Enter a valid HTTP or HTTPS URL."; return; }
+  $("latencyButton").disabled = true;
+  $("latencyResult").textContent = "Testing…";
   const samples = [];
   for (let i=0;i<5;i++) {
     const start = performance.now();
@@ -87,19 +103,19 @@ $("pingButton").addEventListener("click", async () => {
       samples.push(performance.now()-start);
     } catch {}
   }
-  $("pingButton").disabled = false;
-  if (!samples.length) { $("pingResult").textContent = "No response. Check the URL and try again."; return; }
+  $("latencyButton").disabled = false;
+  if (!samples.length) { $("latencyResult").textContent = "No response. Check the URL and try again."; return; }
   const avg = samples.reduce((a,b)=>a+b,0)/samples.length;
   const jitter = samples.length>1 ? samples.slice(1).reduce((a,b,i)=>a+Math.abs(b-samples[i]),0)/(samples.length-1) : 0;
-  $("pingResult").textContent = `HTTP response: ${Math.round(avg)} ms average · ${Math.round(jitter)} ms jitter (${samples.length}/5 replies)`;
+  $("latencyResult").textContent = `HTTP response: ${Math.round(avg)} ms average · ${Math.round(jitter)} ms jitter (${samples.length}/5 replies)`;
 });
 chrome.runtime.onMessage.addListener(message => {
   if (message?.type === "SMOOTHMOTION_STATS") {
     const s = message.stats;
     $("mediaFps").textContent = s.mediaFps || "—";
     $("droppedFrames").textContent = s.droppedFrames ?? "—";
-    $("gameFps").textContent = s.gameFps || "—";
-    $("frameTime").textContent = s.gameFrameTime ? s.gameFrameTime+" ms" : "—";
+    $("performanceFps").textContent = s.performanceFps || "—";
+    $("frameTime").textContent = s.performanceFrameTime ? s.performanceFrameTime+" ms" : "—";
     $("canvasCount").textContent = s.canvasCount ?? "—";
   }
 });

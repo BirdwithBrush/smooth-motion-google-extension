@@ -4,10 +4,10 @@
 
   const defaults = {
     mediaEnabled: true, mediaEnhancement: true, mediaStrength: 35,
-    targetFps: "auto", gamingEnabled: false, gameBoost: false, gameMonitor: true
+    targetFps: "auto", performanceEnabled: false, performanceBoost: false, performanceMonitor: true
   };
   let settings = { ...defaults };
-  let gameRaf = 0, gameFrames = 0, gameLast = 0, lastGameFrame = 0, gameSamples = [];
+  let performanceRaf = 0, performanceFrames = 0, performanceLast = 0, lastPerformanceFrame = 0, performanceSamples = [];
   let videoRaf = 0;
   let lastVideoFrame = 0;
   const videoStats = { fps: 0, dropped: 0, total: 0 };
@@ -20,7 +20,7 @@
       if (!video.dataset.smOriginalFilter) {
         video.dataset.smOriginalFilter = video.style.filter || "";
       }
-      if (settings.mediaEnabled && settings.mediaEnhancement && !settings.gameBoost) {
+      if (settings.mediaEnabled && settings.mediaEnhancement && !settings.performanceBoost) {
         const strength = clamp(Number(settings.mediaStrength) || 0, 0, 100) / 100;
         const contrast = 1 + strength * 0.12;
         const saturation = 1 + strength * 0.08;
@@ -37,7 +37,7 @@
   function startVideoMonitor() {
     if (videoRaf) return;
     const tick = now => {
-      if (settings.gameBoost || !settings.mediaEnabled) { videoRaf = 0; return; }
+      if (settings.performanceBoost || !settings.mediaEnabled) { videoRaf = 0; return; }
       const videos = [...document.querySelectorAll("video")].filter(v => !v.paused && !v.ended);
       const video = videos[0];
       if (video) {
@@ -55,7 +55,7 @@
                 if (delta > 0 && delta < 1000) videoStats.fps = Math.round(1000 / delta);
               }
               lastVideoFrame = time;
-              if (!settings.gameBoost && settings.mediaEnabled) video.requestVideoFrameCallback(onFrame);
+              if (!settings.performanceBoost && settings.mediaEnabled) video.requestVideoFrameCallback(onFrame);
               else video.__smFrameCallback = false;
             };
             video.requestVideoFrameCallback(onFrame);
@@ -74,29 +74,29 @@
     videoRaf = requestAnimationFrame(tick);
   }
 
-  function startGameMonitor() {
-    if (gameRaf || !settings.gamingEnabled || !settings.gameMonitor) return;
+  function startPerformanceMonitor() {
+    if (performanceRaf || !settings.performanceEnabled || !settings.performanceMonitor) return;
     const tick = now => {
-      if (!settings.gamingEnabled || !settings.gameMonitor) { gameRaf = 0; return; }
-      gameFrames++;
-      if (lastGameFrame) {
-        const interval = now - lastGameFrame;
-        if (interval > 0 && interval < 250 && gameSamples.length < 180) gameSamples.push(interval);
+      if (!settings.performanceEnabled || !settings.performanceMonitor) { performanceRaf = 0; return; }
+      performanceFrames++;
+      if (lastPerformanceFrame) {
+        const interval = now - lastPerformanceFrame;
+        if (interval > 0 && interval < 250 && performanceSamples.length < 180) performanceSamples.push(interval);
       }
-      lastGameFrame = now;
-      if (!gameLast) gameLast = now;
-      const elapsed = now - gameLast;
+      lastPerformanceFrame = now;
+      if (!performanceLast) performanceLast = now;
+      const elapsed = now - performanceLast;
       if (elapsed >= 1000) {
-        const fps = Math.round(gameFrames * 1000 / elapsed);
-        const frameTime = gameSamples.length ? gameSamples.reduce((a,b)=>a+b,0)/gameSamples.length : 0;
-        chrome.runtime.sendMessage({type:"SMOOTHMOTION_STATS",stats:{...getStats(),gameFps:fps,gameFrameTime:Math.round(frameTime*10)/10}}).catch(()=>{});
-        gameFrames = 0;
-        gameLast = now;
-        gameSamples = [];
+        const fps = Math.round(performanceFrames * 1000 / elapsed);
+        const frameTime = performanceSamples.length ? performanceSamples.reduce((a,b)=>a+b,0)/performanceSamples.length : 0;
+        chrome.runtime.sendMessage({type:"SMOOTHMOTION_STATS",stats:{...getStats(),performanceFps:fps,performanceFrameTime:Math.round(frameTime*10)/10}}).catch(()=>{});
+        performanceFrames = 0;
+        performanceLast = now;
+        performanceSamples = [];
       }
-      gameRaf = requestAnimationFrame(tick);
+      performanceRaf = requestAnimationFrame(tick);
     };
-    gameRaf = requestAnimationFrame(tick);
+    performanceRaf = requestAnimationFrame(tick);
   }
 
   function getStats() {
@@ -106,8 +106,8 @@
       mediaFps: videoStats.fps,
       droppedFrames: videoStats.dropped,
       totalFrames: videoStats.total,
-      gameFps: 0,
-      gameFrameTime: 0,
+      performanceFps: 0,
+      performanceFrameTime: 0,
       gpuAvailable,
       canvasCount
     };
@@ -115,14 +115,14 @@
 
   function applyAll() {
     applyMedia();
-    if (settings.gameBoost) {
+    if (settings.performanceBoost) {
       if (videoRaf) cancelAnimationFrame(videoRaf);
       videoRaf = 0;
     } else if (settings.mediaEnabled) {
       startVideoMonitor();
     }
-    if (settings.gamingEnabled && settings.gameMonitor) startGameMonitor();
-    else if (gameRaf) { cancelAnimationFrame(gameRaf); gameRaf = 0; }
+    if (settings.performanceEnabled && settings.performanceMonitor) startPerformanceMonitor();
+    else if (performanceRaf) { cancelAnimationFrame(performanceRaf); performanceRaf = 0; }
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -144,7 +144,7 @@
   });
 
   const observer = new MutationObserver(() => {
-    if (settings.mediaEnabled && !settings.gameBoost) applyMedia();
+    if (settings.mediaEnabled && !settings.performanceBoost) applyMedia();
   });
   observer.observe(document.documentElement, {childList:true,subtree:true});
 })();

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SmoothMotion",
-  "description": "Video and gaming tools with enhanced ad, redirect and scam protection.",
-  "version": "3.4.0",
+  "description": "Video, browser performance and browsing safety tools.",
+  "version": "3.5.0",
   "permissions": [
     "storage",
     "activeTab",

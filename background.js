@@ -1,6 +1,6 @@
 const DEFAULTS = {
   mediaEnabled:true, mediaEnhancement:true, mediaStrength:35, targetFps:"auto",
-  gamingEnabled:false, gameBoost:false, gameMonitor:true, pingEndpoint:"",
+  performanceEnabled:false, performanceBoost:false, performanceMonitor:true, latencyEndpoint:"",
   adBlockEnabled:true, pausedSites:[], redirectGuardEnabled:true, scamProtectionEnabled:true
 };
 const MULTI = new Set(["co.uk","org.uk","ac.uk","gov.uk","com.au","co.nz","co.jp","co.in","com.br","co.za","org.za","gov.za","ac.za","co.ke","com.ng","co.tz","co.ug","co.zw","co.bw","com.gh","com.eg","co.zm"]);
@@ -18,13 +18,23 @@ async function applyPausedSites() {
 async function setupMenu(){
   try{await chrome.contextMenus.removeAll();chrome.contextMenus.create({id:"smoothmotion-hide-item",title:"Hide this item (SmoothMotion)",contexts:["all"]});}catch{}
 }
+async function migratePerformanceSettings() {
+  const legacy = {gamingEnabled:"performanceEnabled",gameBoost:"performanceBoost",gameMonitor:"performanceMonitor",pingEndpoint:"latencyEndpoint"};
+  const stored = await chrome.storage.sync.get(null), updates = {};
+  for (const [oldKey,newKey] of Object.entries(legacy)) {
+    if (stored[newKey] === undefined && stored[oldKey] !== undefined) updates[newKey] = stored[oldKey];
+  }
+  if (Object.keys(updates).length) await chrome.storage.sync.set(updates);
+  await chrome.storage.sync.remove(Object.keys(legacy));
+}
 chrome.runtime.onInstalled.addListener(async()=>{
+  await migratePerformanceSettings();
   const current=await chrome.storage.sync.get(null),missing={};
   for(const [k,v] of Object.entries(DEFAULTS))if(current[k]===undefined)missing[k]=v;
   if(Object.keys(missing).length)await chrome.storage.sync.set(missing);
   await applyPausedSites();await setupMenu();
 });
-chrome.runtime.onStartup.addListener(()=>{applyPausedSites();setupMenu();});
+chrome.runtime.onStartup.addListener(async()=>{await migratePerformanceSettings();applyPausedSites();setupMenu();});
 chrome.storage.onChanged.addListener((changes,area)=>{if(area==="sync"&&changes.pausedSites)applyPausedSites().catch(()=>{});});
 chrome.contextMenus.onClicked.addListener(async(info,tab)=>{
   if(info.menuItemId!=="smoothmotion-hide-item"||!tab?.id)return;
